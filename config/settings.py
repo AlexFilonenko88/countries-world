@@ -10,26 +10,54 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-from pathlib import Path
 import os
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _env_bool(name, default):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in {'1', 'true', 'yes', 'on'}:
+        return True
+    if normalized in {'0', 'false', 'no', 'off'}:
+        return False
+    raise ImproperlyConfigured(f'{name} must be a boolean value.')
+
+
+def _env_list(name):
+    return [
+        item.strip()
+        for item in os.environ.get(name, '').split(',')
+        if item.strip()
+    ]
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-local-development-only',
-)
+DEBUG = _env_bool('DJANGO_DEBUG', True)
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.'
+        )
+    SECRET_KEY = 'django-insecure-local-development-only'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS')
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured(
+        'DJANGO_ALLOWED_HOSTS must be set when DJANGO_DEBUG is false.'
+    )
 
-ALLOWED_HOSTS = []
+CSRF_TRUSTED_ORIGINS = _env_list('DJANGO_CSRF_TRUSTED_ORIGINS')
 
 
 # Application definition
@@ -77,12 +105,66 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+database_engine = os.environ.get(
+    'DJANGO_DB_ENGINE',
+    'sqlite' if DEBUG else 'postgresql',
+).strip().lower()
+
+if database_engine == 'sqlite':
+    if not DEBUG:
+        raise ImproperlyConfigured(
+            'Production deployments must use PostgreSQL.'
+        )
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / os.environ.get(
+                'DJANGO_SQLITE_NAME',
+                'db.sqlite3',
+            ),
+        }
     }
-}
+elif database_engine in {'postgres', 'postgresql'}:
+    required_database_settings = (
+        'DJANGO_DB_NAME',
+        'DJANGO_DB_USER',
+        'DJANGO_DB_PASSWORD',
+        'DJANGO_DB_HOST',
+    )
+    missing_database_settings = [
+        name for name in required_database_settings if not os.environ.get(name)
+    ]
+    if missing_database_settings:
+        missing = ', '.join(missing_database_settings)
+        raise ImproperlyConfigured(
+            f'Missing PostgreSQL settings: {missing}.'
+        )
+
+    database_options = {}
+    sslmode = os.environ.get(
+        'DJANGO_DB_SSLMODE',
+        'require' if not DEBUG else '',
+    )
+    if sslmode:
+        database_options['sslmode'] = sslmode
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ['DJANGO_DB_NAME'],
+            'USER': os.environ['DJANGO_DB_USER'],
+            'PASSWORD': os.environ['DJANGO_DB_PASSWORD'],
+            'HOST': os.environ['DJANGO_DB_HOST'],
+            'PORT': os.environ.get('DJANGO_DB_PORT', '5432'),
+            'CONN_MAX_AGE': 60,
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': database_options,
+        }
+    }
+else:
+    raise ImproperlyConfigured(
+        'DJANGO_DB_ENGINE must be sqlite or postgresql.'
+    )
 
 
 # Password validation
@@ -119,11 +201,34 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
+
+SECURE_SSL_REDIRECT = _env_bool(
+    'DJANGO_SECURE_SSL_REDIRECT',
+    not DEBUG,
+)
+SECURE_HSTS_SECONDS = int(
+    os.environ.get(
+        'DJANGO_SECURE_HSTS_SECONDS',
+        '0' if DEBUG else '31536000',
+    )
+)
+if SECURE_HSTS_SECONDS < 0:
+    raise ImproperlyConfigured('DJANGO_SECURE_HSTS_SECONDS cannot be negative.')
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool(
+    'DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS',
+    False,
+)
+SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD', False)
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+if _env_bool('DJANGO_TRUST_PROXY_SSL_HEADER', False):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Email
