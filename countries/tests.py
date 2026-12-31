@@ -125,3 +125,26 @@ class CountryPagesTests(TestCase):
             reverse('countries:country_detail', args=['missing'])
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_city_page_returns_404_for_missing_city_or_wrong_country(self):
+        japan = Country.objects.create(
+            name='Japan',
+            slug='japan',
+            continent=Continent.ASIA,
+            population='124.5 million',
+            capital='Tokyo',
+        )
+        requests = (
+            ('france', 'missing-city'),
+            (japan.slug, self.city.slug),
+        )
+
+        for country_slug, city_slug in requests:
+            with self.subTest(country=country_slug, city=city_slug):
+                response = self.client.get(
+                    reverse(
+                        'countries:city_detail',
+                        args=[country_slug, city_slug],
+                    )
+                )
+                self.assertEqual(response.status_code, 404)

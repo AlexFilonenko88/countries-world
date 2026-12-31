@@ -71,8 +71,20 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 2rem; }
 .cities { columns: 3; column-gap: 24px; font-size: 1.05rem; }
 .cities a { display: block; color: #1e3a5f; padding: 4px 0; }
 
-.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
-.photo { width: 100%; height: 140px; object-fit: cover; border: 0; }
+.photos {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 20px;
+	margin: 20px auto 0;
+}
+.photo {
+	display: block;
+	width: min(100%, 560px);
+	height: 280px;
+	object-fit: cover;
+	border: 0;
+}
 .p1 { background: #7a8b6f; }
 .p2 { background: #8b6b5a; }
 .p3 { background: #5a6e8b; }
@@ -96,5 +108,6 @@ h2 { margin: 0 0 8px; font-weight: 400; font-size: 2rem; }
 
 @media (max-width: 700px) {
 	.cols, .cities { columns: 1; }
-	.facts, .photos { grid-template-columns: 1fr 1fr; }
+	.facts { grid-template-columns: 1fr 1fr; }
+	.photos .photo { height: 210px; }
 }
