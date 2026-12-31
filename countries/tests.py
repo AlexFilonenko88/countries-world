@@ -58,12 +58,34 @@ class CountryPagesTests(TestCase):
         )
 
     def test_country_page_lists_cities_alphabetically(self):
+        City.objects.create(
+            name='Bordeaux',
+            slug='bordeaux',
+            country=self.country,
+            population='260 000',
+            area='49.4 km²',
+            founded='56 BC',
+            history='A port city in southwestern France.',
+        )
+
         response = self.client.get(
             reverse('countries:country_detail', args=[self.country.slug])
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Lyon')
+        self.assertContains(response, 'France')
+        self.assertContains(response, 'Europe')
+        self.assertContains(response, '68.2 million')
+        self.assertContains(response, 'Paris')
+        self.assertEqual(
+            [city.name for city in response.context['cities']],
+            ['Bordeaux', 'Lyon'],
+        )
+        self.assertContains(
+            response,
+            f'href="{reverse("countries:city_detail", args=[self.country.slug, "bordeaux"])}"',
+            html=False,
+        )
 
     def test_city_page_displays_details(self):
         response = self.client.get(
