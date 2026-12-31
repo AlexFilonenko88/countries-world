@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	{% load static %}
+	<link rel="stylesheet" href="{% static 'styles.css' %}">
+	<title>{{ city.name }} — Atlas</title>
+</head>
+<body>
+	<header class="mast">
+		<div class="mast-inner">
+			<a class="brand" href="{% url 'countries:index' %}">
+				<h1>ATLAS</h1>
+				<p>Countries of the world</p>
+			</a>
+			<nav class="nav">
+				<a href="{% url 'countries:index' %}">Continents</a>
+			</nav>
+		</div>
+	</header>
+	<main class="wrap">
+		<p class="crumb"><a href="{% url 'countries:index' %}">Continents</a> · <a href="{% url 'countries:country_detail' country.slug %}">{{ country.name }}</a></p>
+		<h2>{{ city.name }}</h2>
+		<div class="facts">
+			<div class="fact"><b>Country</b><span><a href="{% url 'countries:country_detail' country.slug %}">{{ country.name }}</a></span></div>
+			<div class="fact"><b>Population</b><span>{{ city.population }}</span></div>
+			<div class="fact"><b>Area</b><span>{{ city.area }}</span></div>
+			<div class="fact"><b>Founded</b><span>{{ city.founded }}</span></div>
+		</div>
+		<div>{{ city.history|linebreaks }}</div>
+		<div class="photos">
+			{% for photo in photos_list %}
+				<img class="photo" src="{{ photo }}" alt="{{ city.name }} landmark">
+			{% empty %}
+				<p>No photos for this city.</p>
+			{% endfor %}
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="foot-inner"><a href="https://code.mu">code.mu</a> &copy; 2026 Atlas</div>
+	</footer>
+</body>
+</html>
