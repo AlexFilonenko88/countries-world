@@ -22,7 +22,10 @@ class CountryPagesTests(TestCase):
             area='47.9 km²',
             founded='43 BC',
             history='A historic city at the junction of the Rhône and Saône.',
-            photos='',
+            photos=(
+                'https://example.test/lyon.jpg, '
+                'https://example.test/old-town.jpg'
+            ),
         )
 
     def test_index_lists_country(self):
@@ -96,8 +99,26 @@ class CountryPagesTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            f'href="{reverse("countries:country_detail", args=[self.country.slug])}"',
+            html=False,
+        )
         self.assertContains(response, '522 000')
         self.assertContains(response, '47.9 km²')
+        self.assertContains(response, '43 BC')
+        self.assertContains(response, 'A historic city at the junction')
+        self.assertEqual(
+            response.context['photos_list'],
+            [
+                'https://example.test/lyon.jpg',
+                'https://example.test/old-town.jpg',
+            ],
+        )
+        self.assertContains(response, 'src="https://example.test/lyon.jpg"')
+        self.assertContains(
+            response, 'src="https://example.test/old-town.jpg"'
+        )
 
     def test_missing_pages_return_404(self):
         response = self.client.get(
