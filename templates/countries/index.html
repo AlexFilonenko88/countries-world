@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	{% load static %}
+	<link rel="stylesheet" href="{% static 'styles.css' %}">
+	<title>Atlas — Countries of the World</title>
+</head>
+<body>
+	<header class="mast">
+		<div class="mast-inner">
+			<a class="brand" href="{% url 'countries:index' %}">
+				<h1>ATLAS</h1>
+				<p>Countries of the world</p>
+			</a>
+			<nav class="nav">
+				<a class="on" href="{% url 'countries:index' %}">Continents</a>
+			</nav>
+		</div>
+	</header>
+	<main class="wrap">
+		<h2>By continent</h2>
+		<p class="lead">A short gazetteer. Open a country for its capital, population, and cities.</p>
+		{% for continent in continents %}
+			<section class="chapter">
+				<h3>{{ continent.label }}</h3>
+				<div class="cols">
+					{% for country in continent.countries %}
+						<a href="{% url 'countries:country_detail' country.slug %}">{{ country.name }}</a>
+					{% endfor %}
+				</div>
+			</section>
+		{% empty %}
+			<p>No countries in the atlas yet.</p>
+		{% endfor %}
+	</main>
+	<footer class="site-footer">
+		<div class="foot-inner"><a href="https://code.mu">code.mu</a> &copy; 2026 Atlas</div>
+	</footer>
+</body>
+</html>
